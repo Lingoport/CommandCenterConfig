@@ -193,14 +193,13 @@ sudo docker exec --user root $cc_container_id /usr/local/tomcat/scripts/updateli
 sleep 120s
 # auto-update.xml (unlike auto-install.xml) does not run the "Deploy" pack, so newly-added
 # scoring prompt templates never get copied to Lingoport_Data on an update install. Copy them
-# from the freshly-deployed WAR (which always bundles the current templates) instead, and
-# overwrite any existing copy - there's no prompt customization feature yet, so keeping the
-# deployed prompts always in sync with the shipped version makes debugging predictable.
-# TODO: after the Turkey release, change "cp" to "cp -n" so user-customized prompts are not overwritten.
+# from the freshly-deployed WAR (which always bundles the current templates) instead.
+# Since the Turkey release users may customize these prompts, so a prompt file is only
+# copied when it does not already exist ("cp -n") - user changes are never overwritten.
 sudo docker exec --user root $cc_container_id mkdir -p /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts
 # LRM 14.2 replaced the scoringPrompts*.json files with scoringPrompts*.txt; remove the obsolete .json files.
 sudo docker exec --user root $cc_container_id bash -c "rm -f /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts/scoringPrompts*.json"
-sudo docker exec --user root $cc_container_id bash -c "cp /usr/local/tomcat/webapps/command-center/WEB-INF/lib/deploy/templates/dir_structure/global/config/prompts/scoringPrompts*.txt /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts/"
+sudo docker exec --user root $cc_container_id bash -c "cp -n /usr/local/tomcat/webapps/command-center/WEB-INF/lib/deploy/templates/dir_structure/global/config/prompts/scoringPrompts*.txt /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts/"
 sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts
 sudo docker exec  $cc_container_id cp /usr/local/tomcat/webapps/application.properties /usr/local/tomcat/webapps/command-center/WEB-INF/classes
 sudo docker exec $cc_container_id bash -c '[ -f /usr/local/tomcat/lingoport/lrm-server-15.0/lib/lc-public-api-sdk-24.0.5Lingoport.jar ] && cp /usr/local/tomcat/lingoport/lrm-server-15.0/lib/lc-public-api-sdk-24.0.5Lingoport.jar /usr/local/tomcat/webapps/command-center/WEB-INF/lib'
