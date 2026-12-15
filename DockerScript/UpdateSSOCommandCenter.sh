@@ -143,12 +143,22 @@ sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /u
 sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/Lingoport_Data
 sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/temp
 sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/logs
-sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/lingoport/lrm-server-14.1
+sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/lingoport/lrm-server-15.0
 
+# auto-update.xml (unlike auto-install.xml) does not run the "Deploy" pack, so newly-added
+# scoring prompt templates never get copied to Lingoport_Data on an update install. Copy them
+# from the freshly-deployed WAR (which always bundles the current templates) instead.
+# Since the Turkey release users may customize these prompts, so a prompt file is only
+# copied when it does not already exist ("cp -n") - user changes are never overwritten.
+sudo docker exec --user root $cc_container_id mkdir -p /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts
+# LRM 14.2 replaced the scoringPrompts*.json files with scoringPrompts*.txt; remove the obsolete .json files.
+sudo docker exec --user root $cc_container_id bash -c "rm -f /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts/scoringPrompts*.json"
+sudo docker exec --user root $cc_container_id bash -c "cp -n /usr/local/tomcat/webapps/command-center/WEB-INF/lib/deploy/templates/dir_structure/global/config/prompts/scoringPrompts*.txt /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts/"
+sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/Lingoport_Data/L10nStreamlining/config/prompts
 
 sudo docker exec --user root $cc_container_id bash -c "sed -i 's/mysecretpw/$database_root_password/g' /usr/local/tomcat/auto-update.xml"
-sudo docker exec --user root $cc_container_id java -jar /usr/local/tomcat/lib/Lingoport_Resource_Manager_Server-14.1-Installer.jar /usr/local/tomcat/auto-update.xml
-sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/lingoport/lrm-server-14.1
+sudo docker exec --user root $cc_container_id java -jar /usr/local/tomcat/lib/Lingoport_Resource_Manager_Server-15.0-Installer.jar /usr/local/tomcat/auto-update.xml
+sudo docker exec --user root $cc_container_id chown -R tomcatuser:tomcatgroup /usr/local/tomcat/lingoport/lrm-server-15.0
 sudo docker exec  $cc_container_id git config --global user.email "lpdev@lingoport.com"
 sudo docker exec  $cc_container_id git config --global user.name "lpdev"
 sudo docker exec  $cc_container_id bash -c "echo 'grails.serverURL = $serverURL' >> /usr/local/tomcat/CommandCenterConfig.groovy"
@@ -168,8 +178,8 @@ done < "$ssoconf"
 
 sleep 120s
 sudo docker exec  $cc_container_id cp /usr/local/tomcat/webapps/application.properties /usr/local/tomcat/webapps/command-center/WEB-INF/classes
-sudo docker exec $cc_container_id bash -c '[ -f /usr/local/tomcat/lingoport/lrm-server-14.1/lib/lc-public-api-sdk-24.0.5Lingoport.jar ] && cp /usr/local/tomcat/lingoport/lrm-server-14.1/lib/lc-public-api-sdk-24.0.5Lingoport.jar /usr/local/tomcat/webapps/command-center/WEB-INF/lib'
-sudo docker exec $cc_container_id sh -c "cp -r /usr/local/tomcat/commandcenter/config/* /usr/local/tomcat/lingoport/lrm-server-14.1/lib"
-sudo docker exec --user root $cc_container_id rm -f /usr/local/tomcat/lingoport/lrm-server-14.1/lib/aws-java-sdk-1.12.496.jar
+sudo docker exec $cc_container_id bash -c '[ -f /usr/local/tomcat/lingoport/lrm-server-15.0/lib/lc-public-api-sdk-24.0.5Lingoport.jar ] && cp /usr/local/tomcat/lingoport/lrm-server-15.0/lib/lc-public-api-sdk-24.0.5Lingoport.jar /usr/local/tomcat/webapps/command-center/WEB-INF/lib'
+sudo docker exec $cc_container_id sh -c "cp -r /usr/local/tomcat/commandcenter/config/* /usr/local/tomcat/lingoport/lrm-server-15.0/lib"
+sudo docker exec --user root $cc_container_id rm -f /usr/local/tomcat/lingoport/lrm-server-15.0/lib/aws-java-sdk-1.12.496.jar
 
 sudo docker restart  $cc_container_id
